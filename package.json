@@ -1,19 +1,31 @@
 {
-	"name": "n8n-nodes-starter",
+	"name": "@sinehypernova-0718/n8n-nodes-pulumi",
 	"version": "0.1.0",
-	"description": "Starter repository for building n8n community nodes",
+	"packageManager": "pnpm@12.4.2",
+	"description": "n8n community node for the Pulumi Cloud REST API",
 	"license": "MIT",
-	"homepage": "https://docs.n8n.io/connect/create-nodes/overview",
+	"homepage": "https://github.com/sinehypernova-0718/n8n-nodes-pulumi#readme",
 	"keywords": [
-		"n8n-community-node-package"
+		"n8n",
+		"n8n-community-node",
+		"n8n-community-node-package",
+		"n8n-nodes",
+		"n8n-nodes-pulumi",
+		"pulumi",
+		"pulumi-api",
+		"automation",
+		"workflow-automation"
 	],
 	"author": {
-		"name": "n8n",
-		"email": "example@example.com"
+		"name": "sinehypernova-0718",
+		"email": "srinjoy875@gmail.com"
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/n8n-io/n8n-nodes-starter.git"
+		"url": "https://github.com/sinehypernova-0718/n8n-nodes-pulumi.git"
+	},
+	"bugs": {
+		"url": "https://github.com/sinehypernova-0718/n8n-nodes-pulumi/issues"
 	},
 	"scripts": {
 		"build": "n8n-node build",
@@ -22,6 +34,8 @@
 		"lint": "n8n-node lint",
 		"lint:fix": "n8n-node lint --fix",
 		"release": "n8n-node release",
+		"release:local": "release-it",
+		"typecheck": "tsc --noEmit",
 		"prepublishOnly": "n8n-node prerelease"
 	},
 	"files": [
@@ -31,19 +45,19 @@
 		"n8nNodesApiVersion": 1,
 		"strict": true,
 		"credentials": [
-			"dist/credentials/GithubIssuesApi.credentials.js",
-			"dist/credentials/GithubIssuesOAuth2Api.credentials.js"
+			"dist/credentials/PulumiApi.credentials.js",
+			"dist/credentials/PulumiOAuth2Api.credentials.js"
 		],
 		"nodes": [
-			"dist/nodes/Example/Example.node.js",
-			"dist/nodes/GithubIssues/GithubIssues.node.js"
+			"dist/nodes/Pulumi/Pulumi.node.js"
 		]
 	},
 	"devDependencies": {
 		"@n8n/node-cli": "*",
+		"@types/node": "^22.20.5",
 		"eslint": "9.39.4",
 		"prettier": "3.8.3",
-		"release-it": "21.2.0",
+		"release-it": "20.2.0",
 		"typescript": "5.9.3"
 	},
 	"peerDependencies": {

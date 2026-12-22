@@ -1,268 +1,295 @@
-![Banner image](https://user-images.githubusercontent.com/10284570/173569848-c624317f-42b1-45a6-ab09-f0ea3c247648.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/n8n-io/n8n/master/assets/n8n-logo.png" width="200" alt="n8n" />
+</p>
 
-# n8n-nodes-starter
+<h1 align="center">n8n-nodes-pulumi</h1>
 
-This starter repository helps you build custom integrations for [n8n](https://n8n.io). It includes example nodes, credentials, the node linter, and all the tooling you need to get started.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="icons/pulumi.dark.svg" />
+    <img src="icons/pulumi.svg" width="120" alt="Pulumi" />
+  </picture>
+</p>
 
-## This repository is generated
+<p align="center">
+  A community-built <a href="https://www.pulumi.com/">Pulumi</a> integration for <a href="https://n8n.io/">n8n</a>.
+</p>
 
-This starter is the committed output of `npm create @n8n/node`. The files the CLI templates own are listed in [`.github/scaffold-manifest.json`](.github/scaffold-manifest.json) and are regenerated after every n8n release. Manual edits to them are overwritten. Only repository collaborators can open pull requests here, which covers the automated refresh and dependency updates.
+<p align="center">
+  <i>Automate Pulumi Cloud infrastructure workflows, from stacks to tags and configuration.</i>
+</p>
 
-To change the starter, contribute to the templates in [n8n-io/n8n](https://github.com/n8n-io/n8n/tree/master/packages/@n8n/node-cli/src/template/templates). `AGENTS.md` and `.agents/` come from those templates too.
+[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/reference/license/) workflow automation platform.
 
-## Quick Start
+**@sinehypernova-0718/n8n-nodes-pulumi** brings Pulumi Cloud REST API operations into n8n workflows, letting you work with Pulumi organizations, stacks, stack tags, and stack configuration through the workflow editor instead of manually constructing API requests.
 
-> [!TIP]
-> **New to building n8n nodes?** The fastest way to get started is with `npm create @n8n/node`. This command scaffolds a complete node package for you using the [@n8n/node-cli](https://www.npmjs.com/package/@n8n/node-cli).
+## ✨ Features
 
-**To create a new node package from scratch:**
+- **Pulumi Cloud REST API integration** - interact with the Pulumi Cloud REST API directly from n8n workflows.
+- **Access token authentication** - authorize API requests with a Pulumi Cloud access token sent as `Authorization: token <token>`.
+- **OAuth2 (token exchange) authentication** - experimental: authenticate by exchanging an OIDC identity token for a short-lived Pulumi access token on every request, using the official [OAuth token exchange endpoint](https://www.pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/).
+- **Native n8n interface** - select resources, operations, and parameters through the workflow editor.
+- **Organizations** - get an organization, get its metadata, and list its members (paginated).
+- **User** - get the current user and list the stacks accessible to them (paginated, filterable).
+- **Stacks** - create, get, delete, export, and import stacks, plus read outputs, latest resources, metadata, and the latest update.
+- **Stack tags** - add, update, delete, and wholesale-replace the tags of a stack.
+- **Stack configuration** - get, update, and delete the service-managed (ESC) configuration of a stack.
+- **Explicit error surface** - one shared transport preserves the HTTP status, the Pulumi message, and the response body of failed requests, and distinguishes API, network, and local configuration errors.
 
-```bash
-npm create @n8n/node
+## 🧱 Repository Structure
+
+```text
+n8n-nodes-pulumi/
+├── credentials/
+│   ├── PulumiApi.credentials.ts
+│   └── PulumiOAuth2Api.credentials.ts
+├── icons/
+│   ├── pulumi.svg       (official logo mark, light)
+│   └── pulumi.dark.svg  (official logo mark, dark)
+├── nodes/
+│   └── Pulumi/
+│       ├── Pulumi.node.ts
+│       ├── Pulumi.node.json
+│       ├── constants.ts
+│       ├── descriptions/
+│       │   ├── index.ts
+│       │   ├── OrganizationDescription.ts
+│       │   ├── StackConfigDescription.ts
+│       │   ├── StackDescription.ts
+│       │   ├── StackTagDescription.ts
+│       │   └── UserDescription.ts
+│       ├── errors/
+│       │   ├── index.ts
+│       │   └── mapApiError.ts
+│       ├── requests/
+│       │   ├── index.ts
+│       │   ├── types.ts
+│       │   ├── organization/
+│       │   ├── stack/
+│       │   ├── stackConfig/
+│       │   ├── stackTag/
+│       │   └── user/
+│       └── shared/
+│           ├── apiRequest.ts
+│           └── parameterParsing.ts
+├── .prettierignore
+├── CHANGELOG.md
+├── package.json
+├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
+└── README.md
 ```
 
-**Already using this starter? Start developing with:**
+- `credentials/PulumiApi.credentials.ts` - the Pulumi Cloud access-token credential: access token plus the optional base URL of the API endpoint (Pulumi Cloud or self-hosted).
+- `credentials/PulumiOAuth2Api.credentials.ts` - the experimental OAuth2 credential: exchanges an OIDC identity token for a short-lived Pulumi access token on every request, using the officially documented OAuth token exchange endpoint.
+- `nodes/Pulumi/descriptions/` - editor-facing resource/operation definitions, one file per resource.
+- `nodes/Pulumi/requests/<resource>/` - API request builders, one module per operation, resolved through explicit barrels.
+- `nodes/Pulumi/shared/apiRequest.ts` - the single authenticated transport that shapes requests, handles `204` responses, and converts failures into n8n errors.
+- `nodes/Pulumi/errors/mapApiError.ts` - maps API and network failures into `NodeApiError`/`NodeOperationError` without inventing undocumented Pulumi error codes.
+- `nodes/Pulumi/Pulumi.node.ts` - defines the node and coordinates execution, pagination, and error handling.
+- `icons/pulumi.svg` / `icons/pulumi.dark.svg` - the official Pulumi logo mark (colored logomark, theme-neutral), shipped in the official light and dark files. Used as the node and credential icon and for the README branding (with a `prefers-color-scheme` switch).
+
+## 📦 Installation
+
+1. In n8n, go to **Settings ➔ Community Nodes**.
+2. Click **Install**.
+3. Enter the package name: `@sinehypernova-0718/n8n-nodes-pulumi`.
+4. Click **Install**.
+
+The package name must match the published npm name. See the [n8n community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for more details.
+
+## ⚙️ Operations
+
+The node provides an **Action** node with the following resources and operations. Endpoints follow the [Pulumi Cloud REST API](https://www.pulumi.com/docs/reference/cloud-rest-api/).
+
+### Organization
+
+| Operation    | Description                                     | Endpoint                           |
+| ------------ | ----------------------------------------------- | ---------------------------------- |
+| Get          | Get detailed information about an organization  | `GET /api/orgs/{orgName}`          |
+| Get Metadata | Get the metadata of an organization             | `GET /api/orgs/{orgName}/metadata` |
+| List Members | List the members of an organization (paginated) | `GET /api/orgs/{orgName}/members`  |
+
+### User
+
+| Operation        | Description                                                                  | Endpoint               |
+| ---------------- | ---------------------------------------------------------------------------- | ---------------------- |
+| Get Current User | Get the authenticated user's profile                                         | `GET /api/user`        |
+| List Stacks      | List the stacks accessible to the authenticated user (paginated, filterable) | `GET /api/user/stacks` |
+
+### Stack
+
+| Operation            | Description                                                      | Endpoint                                                 |
+| -------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| Create               | Create a new stack within a project                              | `POST /api/stacks/{orgName}/{projectName}`               |
+| Get                  | Get detailed information about a stack                           | `GET /api/stacks/{orgName}/{projectName}/{stackName}`    |
+| Delete               | Delete a stack (optionally forced)                               | `DELETE /api/stacks/{orgName}/{projectName}/{stackName}` |
+| Export               | Export the current state of a stack                              | `GET .../export`                                         |
+| Import               | Import a deployment state snapshot into a stack                  | `POST .../import`                                        |
+| Get Outputs          | Get the outputs of a stack                                       | `GET .../outputs`                                        |
+| Get Latest Resources | Get the resources managed by a stack from the most recent update | `GET .../resources/latest`                               |
+| Get Latest Metadata  | Get the metadata of a stack                                      | `GET .../metadata`                                       |
+| Get Latest Update    | Get the most recent update to a stack                            | `GET .../updates/latest`                                 |
+
+### Stack Tag
+
+| Operation   | Description                            | Endpoint                                                    |
+| ----------- | -------------------------------------- | ----------------------------------------------------------- |
+| Add         | Create a new tag on a stack            | `POST /api/stacks/{orgName}/{projectName}/{stackName}/tags` |
+| Update      | Update the value of an existing tag    | `PATCH .../tags/{tagName}`                                  |
+| Delete      | Remove a specific tag                  | `DELETE .../tags/{tagName}`                                 |
+| Replace All | Replace all tags with the provided set | `PATCH .../tags`                                            |
+
+### Stack Config
+
+| Operation | Description                                         | Endpoint            |
+| --------- | --------------------------------------------------- | ------------------- |
+| Get       | Get the service-managed configuration of a stack    | `GET .../config`    |
+| Update    | Update the service-managed configuration of a stack | `PUT .../config`    |
+| Delete    | Remove the service-managed configuration of a stack | `DELETE .../config` |
+
+## 🔐 Credentials
+
+The Pulumi node authenticates against the Pulumi Cloud REST API with a Pulumi Cloud access token, sent as `Authorization: token <token>`, together with the `Accept: application/vnd.pulumi+8` and `Content-Type: application/json` headers required by the API.
+
+### Prerequisites
+
+Before configuring the credential, you need:
+
+- A Pulumi Cloud account (or a self-hosted Pulumi Cloud installation).
+- An access token created in Pulumi Cloud. Tokens are managed under **Settings ➔ Access Tokens** at [https://app.pulumi.com/account/tokens](https://app.pulumi.com/account/tokens). See the official [Pulumi access tokens documentation](https://www.pulumi.com/docs/administration/concepts/access-tokens/) for how they are created and scoped.
+
+### Configure the credential
+
+Create a Pulumi API credential in n8n and supply the values required by the credential configuration.
+
+| Setting      | Value                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access Token | The Pulumi Cloud access token. It is sent as `Authorization: token <token>`.                                                                                                                                                       |
+| Base URL     | Base URL of the Pulumi Cloud REST API. Use `https://api.pulumi.com` for Pulumi Cloud, or the API endpoint of your self-hosted Pulumi Cloud instance (for example `https://api.pulumi.example.com`). A trailing slash is tolerated. |
+
+The credential test calls `GET /api/user` against the configured base URL, so it verifies the token against the same instance your workflows will use. The test is read-only, and it reports whether a failure was caused by the token (401), by permissions (403), by a base URL that does not point at the API (404), or by an identity-provider outage or rate limit (429, 503, 504).
+
+### OAuth2 (token exchange) - experimental
+
+The Pulumi Cloud REST API only accepts access tokens (`Authorization: token <token>`); it does not document a browser-based OAuth2 authorization flow. Its OAuth2 surface is the [OAuth Token Exchange](https://www.pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/) endpoint, which exchanges an external OIDC identity token for a short-lived Pulumi access token (RFC 8693 token exchange).
+
+The **Pulumi OAuth2 API** credential stores the inputs of that exchange, and the node performs the exchange before every request:
+
+| Setting              | Value                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organization         | Name of the organization the exchanged token acts for. Sent as the audience URN `urn:pulumi:org:<organization>`.                                         |
+| Subject Token        | The OIDC identity token (`id_token`) issued by the external identity provider. It is sent to the Pulumi API to perform the exchange and is never logged. |
+| Requested Token Type | Kind of access token to request: Organization, Team, Personal, or Runner.                                                                                |
+| Scope                | Required for Team (`team:<name>`), Personal (`user:<login>`), and Runner (`runner:<name>`) tokens; must be empty or `admin` for Organization tokens.     |
+| Expiration           | Token lifetime in seconds. Defaults to 2 hours (7200 seconds).                                                                                           |
+| Base URL             | Base URL of the Pulumi Cloud REST API, as for the access-token credential.                                                                               |
+
+This authentication mode is **experimental**: the exchanged tokens are short-lived, so the exchange runs on every request (including every page of a paginated list), and the credential test performs a token exchange to verify the configuration. Use it only when your identity provider can mint OIDC tokens (for example an OIDC issuer in your CI or automation platform).
+
+### Permissions and access
+
+The token must be valid for the organization and stacks your workflows touch. Individual operations still follow the access control of the token in Pulumi Cloud: read operations need read access to the target resources, and write operations (create/delete/update) need the corresponding write permissions. Create the least privileged token that covers your workflows.
+
+Keep access tokens private. Never paste a token into a workflow field, an n8n expression, or shared documentation.
+
+## 🧩 Compatibility
+
+- **Integration type**: n8n community node (Action).
+- **Language**: TypeScript.
+- **API**: Pulumi Cloud REST API (see the [official reference](https://www.pulumi.com/docs/reference/cloud-rest-api/)).
+- **Authentication**: Pulumi Cloud access token (`Authorization: token <token>`), or OAuth2 token exchange (experimental).
+- **Distribution**: npm.
+- **Package manager**: pnpm.
+- **Node version**: v22+.
+- **Minimum n8n version**: 1.58.0 or later (Node API v1 with `usableAsTool`; community nodes are usable as AI tools by default since n8n 1.85.0).
+
+## 🚀 Usage
+
+1. Add the **Pulumi** node to a workflow.
+2. Create or select a **Pulumi API** credential.
+3. Choose a **Resource** and an **Operation**.
+4. Fill in the required parameters (organization, project, and stack names as applicable).
+5. Connect the output to the rest of the workflow.
+
+For example, to create a stack:
+
+1. Set **Resource** to `Stack` and **Operation** to `Create`.
+2. Enter the **Organization Name** (e.g. `my-org`) and **Project Name** (e.g. `my-project`).
+3. Enter the **Stack Name** (e.g. `production`).
+4. Optionally add tags, an ESC environment reference, teams, or an initial state.
+5. Run the workflow.
+
+Operations that answer `204 No Content` (stack delete, stack tag write operations, and stack config delete) output `{ "success": true }`.
+
+### Troubleshooting
+
+- **HTTP 401**: the access token is missing, invalid, expired, or revoked. Create a new token at [https://app.pulumi.com/account/tokens](https://app.pulumi.com/account/tokens) and update the credential.
+- **HTTP 403**: the token is valid but lacks permission for the operation or organization.
+- **HTTP 404**: check the organization, project, stack, or tag names, and verify the **Base URL** points at the correct API endpoint.
+- **HTTP 409**: a conflicting state, for example an update already in progress on a stack.
+- **HTTP 429 / 503 / 504**: Pulumi or its identity provider is rate-limited or temporarily unavailable. Wait and retry.
+
+## 🔧 Development
+
+### Requirements
+
+- [Node.js](https://nodejs.org/) v22 or higher.
+- [pnpm](https://pnpm.io/) (pinned to `pnpm@12.4.2` through the `packageManager` field).
+- [git](https://git-scm.com/).
+- [Corepack](https://nodejs.org/api/corepack.html) (optional, to drive the pinned pnpm version).
+
+### Setup
 
 ```bash
-npm run dev
+pnpm install
 ```
 
-This starts n8n with your nodes loaded and hot reload enabled.
+### Scripts
 
-## What's Included
+| Script                   | Description                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `pnpm run dev`           | Run n8n with the node in development mode (hot reload, needs Docker).             |
+| `pnpm run build`         | Compile the node and prepare it for distribution.                                 |
+| `pnpm run build:watch`   | Compile the node continuously (`tsc --watch`).                                    |
+| `pnpm run typecheck`     | Type-check the project without emitting.                                          |
+| `pnpm run lint`          | Lint the project with the n8n node linter.                                        |
+| `pnpm run lint:fix`      | Lint and auto-fix issues.                                                         |
+| `pnpm run release`       | Publish a release (builds, lints, updates the changelog, tags, publishes to npm). |
+| `pnpm run release:local` | Run the release dry-run locally.                                                  |
 
-This starter repository includes two example nodes to learn from:
+### Release process
 
-- **[Example Node](nodes/Example/)** - A simple starter node that shows the basic structure with a custom `execute` method
-- **[GitHub Issues Node](nodes/GithubIssues/)** - A complete, production-ready example built using the **declarative style**:
-  - **Low-code approach** - Define operations declaratively without writing request logic
-  - Multiple resources (Issues, Comments)
-  - Multiple operations (Get, Get All, Create)
-  - Two authentication methods (OAuth2 and Personal Access Token)
-  - List search functionality for dynamic dropdowns
-  - Proper error handling and typing
-  - Ideal for HTTP API-based integrations
+1. Make sure you are on the `master` branch with a clean working tree.
+2. Configure the `NPM_TOKEN` secret for publishing to npm.
+3. Run `pnpm run release`.
 
-> [!TIP]
-> The declarative/low-code style (used in GitHub Issues) is the recommended approach for building nodes that interact with HTTP APIs. It significantly reduces boilerplate code and handles requests automatically.
+## 🔗 Resources
 
-Browse these examples to understand both approaches, then modify them or create your own.
+- [Pulumi Cloud REST API documentation](https://www.pulumi.com/docs/reference/cloud-rest-api/) - API endpoints, request parameters, and responses.
+- [Pulumi OAuth token exchange](https://www.pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/) - the OAuth2 token exchange endpoint used by the experimental OAuth2 credential.
+- [Pulumi access tokens documentation](https://www.pulumi.com/docs/administration/concepts/access-tokens/) - creating and managing access tokens.
+- [Pulumi brand assets](https://brand.pulumi.com/) - official logo assets used for the node icon.
+- [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes) - community node discovery and installation.
+- [n8n community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) - installation instructions.
+- [n8n documentation](https://docs.n8n.io/) - workflow creation and node configuration.
+- [GitHub repository](https://github.com/sinehypernova-0718/n8n-nodes-pulumi) - source code, issues, and contributions.
 
-## Finding Inspiration
+## 📄 Version history
 
-Looking for more examples? Check out these resources:
+### v0.1.0
 
-- **[npm Community Nodes](https://www.npmjs.com/search?q=keywords:n8n-community-node-package)** - Browse thousands of community-built nodes on npm using the `n8n-community-node-package` tag
-- **[n8n Built-in Nodes](https://github.com/n8n-io/n8n/tree/master/packages/nodes-base/nodes)** - Study the source code of n8n's official nodes for production-ready patterns and best practices
-- **[n8n Credentials](https://github.com/n8n-io/n8n/tree/master/packages/nodes-base/credentials)** - See how authentication is implemented for various services
+Initial release of `@sinehypernova-0718/n8n-nodes-pulumi`.
 
-These are excellent resources to understand how to structure your nodes, handle different API patterns, and implement advanced features.
+- Adds the Pulumi Cloud REST API **Action** node (`Pulumi`) with the `Organization`, `User`, `Stack`, `Stack Tag`, and `Stack Config` resources (21 operations).
+- Adds the `Pulumi API` credential with access token authentication and an optional base URL for self-hosted Pulumi Cloud instances.
+- Adds continuation-token pagination with a Return All / Limit toggle for the list operations, a shared authenticated transport, and an error mapper that preserves the HTTP status, the Pulumi message, and the response body without inventing undocumented error codes.
+- Migrates the repository to pnpm exclusively.
 
-## Prerequisites
+## 📝 License
 
-Before you begin, install the following on your development machine:
+[MIT](LICENSE.md)
 
-### Required
+---
 
-- **[Node.js](https://nodejs.org/)** (v22 or higher) and npm
-  - Linux/Mac/WSL: Install via [nvm](https://github.com/nvm-sh/nvm)
-  - Windows: Follow [Microsoft's NodeJS guide](https://learn.microsoft.com/en-us/windows/dev-environment/javascript/nodejs-on-windows)
-- **[git](https://git-scm.com/downloads)**
-
-### Recommended
-
-- Follow n8n's [development environment setup guide](https://docs.n8n.io/integrations/creating-nodes/build/node-development-environment/)
-
-> [!NOTE]
-> The `@n8n/node-cli` is included as a dev dependency and will be installed automatically when you run `npm install`. The CLI includes n8n for local development, so you don't need to install n8n globally.
-
-## Getting Started with this Starter
-
-Follow these steps to create your own n8n community node package:
-
-### 1. Create Your Repository
-
-[Generate a new repository](https://github.com/n8n-io/n8n-nodes-starter/generate) from this template, then clone it:
-
-```bash
-git clone https://github.com/<your-organization>/<your-repo-name>.git
-cd <your-repo-name>
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-```
-
-This installs all required dependencies including the `@n8n/node-cli`.
-
-### 3. Explore the Examples
-
-Browse the example nodes in [nodes/](nodes/) and [credentials/](credentials/) to understand the structure:
-
-- Start with [nodes/Example/](nodes/Example/) for a basic node
-- Study [nodes/GithubIssues/](nodes/GithubIssues/) for a real-world implementation
-
-### 4. Build Your Node
-
-Edit the example nodes to fit your use case, or create new node files by copying the structure from [nodes/Example/](nodes/Example/).
-
-> [!TIP]
-> If you want to scaffold a completely new node package, use `npm create @n8n/node` to start fresh with the CLI's interactive generator.
-
-### 5. Configure Your Package
-
-Update `package.json` with your details:
-
-- `name` - Your package name (must start with `n8n-nodes-`)
-- `author` - Your name and email
-- `repository` - Your repository URL
-- `description` - What your node does
-
-Make sure your node is registered in the `n8n.nodes` array.
-
-### 6. Develop and Test Locally
-
-Start n8n with your node loaded:
-
-```bash
-npm run dev
-```
-
-This command runs `n8n-node dev` which:
-
-- Builds your node with watch mode
-- Starts n8n with your node available
-- Automatically rebuilds when you make changes
-- Opens n8n in your browser (usually http://localhost:5678)
-
-You can now test your node in n8n workflows!
-
-> [!NOTE]
-> Learn more about CLI commands in the [@n8n/node-cli documentation](https://www.npmjs.com/package/@n8n/node-cli).
-
-### 7. Lint Your Code
-
-Check for errors:
-
-```bash
-npm run lint
-```
-
-Auto-fix issues when possible:
-
-```bash
-npm run lint:fix
-```
-
-### 8. Build for Production
-
-When ready to publish:
-
-```bash
-npm run build
-```
-
-This compiles your TypeScript code to the `dist/` folder.
-
-### 9. Prepare for Publishing
-
-Before publishing:
-
-1. **Update documentation**: Replace this README with your node's documentation. Use [README_TEMPLATE.md](README_TEMPLATE.md) as a starting point.
-2. **Update the LICENSE**: Add your details to the [LICENSE](LICENSE.md) file.
-3. **Test thoroughly**: Ensure your node works in different scenarios.
-
-### 10. Publish to npm
-
-Publishing is handled automatically by the included GitHub Actions workflow ([.github/workflows/publish.yml](.github/workflows/publish.yml)). It runs on every version tag push and publishes to npm with a provenance attestation — a requirement for n8n community nodes starting May 1, 2026.
-
-#### One-time setup
-
-Configure npm to trust this repository's GitHub Actions workflow so it can publish on your behalf. Log in to [npmjs.com](https://npmjs.com), open your package settings, and under **Publish access → Trusted Publishers** add a publisher with:
-
-- **Repository owner**: your GitHub username or org
-- **Repository name**: your repo name
-- **Workflow name**: `publish.yml`
-
-No token or secret needs to be stored in GitHub — the workflow uses GitHub's OIDC token instead.
-
-> [!NOTE]
-> If you prefer a traditional npm token, create a Granular Access Token on npmjs.com and store it as `NPM_TOKEN` in your repository's Actions secrets. See the comments at the top of `.github/workflows/publish.yml` for details.
-
-#### Releasing a new version
-
-```bash
-npm run release
-```
-
-This lints, builds, prompts for a version bump, updates the changelog, commits, tags, and pushes — which triggers the workflow to publish to npm.
-
-### 11. Submit for Verification (Optional)
-
-Get your node verified for n8n Cloud:
-
-1. Ensure your node meets the [requirements](https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/):
-   - Uses MIT license ✅ (included in this starter)
-   - No external package dependencies
-   - Follows n8n's design guidelines
-   - Passes quality and security review
-
-2. Submit through the [n8n Creator Portal](https://creators.n8n.io/nodes)
-
-**Benefits of verification:**
-
-- Available directly in n8n Cloud
-- Discoverable in the n8n nodes panel
-- Verified badge for quality assurance
-- Increased visibility in the n8n community
-
-## Available Scripts
-
-This starter includes several npm scripts to streamline development:
-
-| Script                | Description                                                                 |
-| --------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`         | Start n8n with your node and watch for changes (runs `n8n-node dev`)        |
-| `npm run build`       | Compile TypeScript to JavaScript for production (runs `n8n-node build`)     |
-| `npm run build:watch` | Build in watch mode (auto-rebuild on changes)                               |
-| `npm run lint`        | Check your code for errors and style issues (runs `n8n-node lint`)          |
-| `npm run lint:fix`    | Automatically fix linting issues when possible (runs `n8n-node lint --fix`) |
-| `npm run release`     | Create a new release (runs `n8n-node release`)                              |
-
-> [!TIP]
-> These scripts use the [@n8n/node-cli](https://www.npmjs.com/package/@n8n/node-cli) under the hood. You can also run CLI commands directly, e.g., `npx n8n-node dev`.
-
-## Troubleshooting
-
-### My node doesn't appear in n8n
-
-1. Make sure you ran `npm install` to install dependencies
-2. Check that your node is listed in `package.json` under `n8n.nodes`
-3. Restart the dev server with `npm run dev`
-4. Check the console for any error messages
-
-### Linting errors
-
-Run `npm run lint:fix` to automatically fix most common issues. For remaining errors, check the [n8n node development guidelines](https://docs.n8n.io/integrations/creating-nodes/).
-
-### TypeScript errors
-
-Make sure you're using Node.js v22 or higher and have run `npm install` to get all type definitions.
-
-## Resources
-
-- **[n8n Node Documentation](https://docs.n8n.io/integrations/creating-nodes/)** - Complete guide to building nodes
-- **[n8n Community Forum](https://community.n8n.io/)** - Get help and share your nodes
-- **[@n8n/node-cli Documentation](https://www.npmjs.com/package/@n8n/node-cli)** - CLI tool reference
-- **[n8n Creator Portal](https://creators.n8n.io/nodes)** - Submit your node for verification
-- **[Submit Community Nodes Guide](https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/)** - Verification requirements and process
-
-## Contributing
-
-This repository accepts pull requests from collaborators only. To change the starter, open a pull request against the [CLI templates in n8n-io/n8n](https://github.com/n8n-io/n8n/tree/master/packages/@n8n/node-cli/src/template/templates); the change reaches this repository after the next n8n release. Report bugs and suggestions in the [n8n issue tracker](https://github.com/n8n-io/n8n/issues) or on the [n8n community forum](https://community.n8n.io).
-
-## License
-
-[MIT](https://github.com/n8n-io/n8n-nodes-starter/blob/master/LICENSE.md)
+_This is an independent community project and is not an official Pulumi or n8n product._

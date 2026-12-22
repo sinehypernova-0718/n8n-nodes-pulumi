@@ -1,0 +1,28 @@
+{
+	"node": "@sinehypernova-0718/n8n-nodes-pulumi.pulumi",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Development", "Utility"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/sinehypernova-0718/n8n-nodes-pulumi?tab=readme-ov-file#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/sinehypernova-0718/n8n-nodes-pulumi?tab=readme-ov-file"
+			}
+		]
+	},
+	"alias": [
+		"Pulumi",
+		"Pulumi Cloud",
+		"Pulumi REST API",
+		"Pulumi Cloud REST API",
+		"Infrastructure as Code",
+		"IaC",
+		"ESC",
+		"Pulumi stacks"
+	]
+}
