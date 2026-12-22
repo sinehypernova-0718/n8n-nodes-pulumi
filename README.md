@@ -247,22 +247,22 @@ pnpm install
 
 ### Scripts
 
-| Script                   | Description                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| `pnpm run dev`           | Run n8n with the node in development mode (hot reload, needs Docker).             |
-| `pnpm run build`         | Compile the node and prepare it for distribution.                                 |
-| `pnpm run build:watch`   | Compile the node continuously (`tsc --watch`).                                    |
-| `pnpm run typecheck`     | Type-check the project without emitting.                                          |
-| `pnpm run lint`          | Lint the project with the n8n node linter.                                        |
-| `pnpm run lint:fix`      | Lint and auto-fix issues.                                                         |
-| `pnpm run release`       | Publish a release (builds, lints, updates the changelog, tags, publishes to npm). |
-| `pnpm run release:local` | Run the release dry-run locally.                                                  |
+| Script                   | Description                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm run dev`           | Run n8n with the node in development mode (hot reload, needs Docker).                                                                                                                            |
+| `pnpm run build`         | Compile the node and prepare it for distribution.                                                                                                                                                |
+| `pnpm run build:watch`   | Compile the node continuously (`tsc --watch`).                                                                                                                                                   |
+| `pnpm run typecheck`     | Type-check the project without emitting.                                                                                                                                                         |
+| `pnpm run lint`          | Lint the project with the n8n node linter.                                                                                                                                                       |
+| `pnpm run lint:fix`      | Lint and auto-fix issues.                                                                                                                                                                        |
+| `pnpm run release`       | n8n's release command. In CI, publishes to npm with provenance. Locally it drives release-it, which expects the branch configured in `.release-it.json`.                                         |
+| `pnpm run release:local` | Run release-it directly (uses `.release-it.json`): lints, builds, bumps the version, updates the changelog, creates the `v*.*.*` tag and GitHub release, and pushes — without publishing to npm. |
 
 ### Release process
 
 1. Make sure you are on the `master` branch with a clean working tree.
-2. Configure the `NPM_TOKEN` secret for publishing to npm.
-3. Run `pnpm run release`.
+2. Configure the `NPM_TOKEN` secret in the repository for publishing to npm.
+3. Run `pnpm run release:local` — this lints, builds, bumps the version, updates the changelog, creates the `v*.*.*` tag and GitHub release, and pushes. The tag push triggers the `Publish` workflow, which publishes to npm with a provenance statement using the `NPM_TOKEN` secret.
 
 ## 🔗 Resources
 
