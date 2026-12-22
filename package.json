@@ -1,6 +1,6 @@
 {
 	"name": "@sinehypernova-0718/n8n-nodes-pulumi",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"packageManager": "pnpm@12.4.2",
 	"description": "n8n community node for the Pulumi Cloud REST API",
 	"license": "MIT",
