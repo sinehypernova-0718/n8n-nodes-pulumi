@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/n8n-io/n8n/master/assets/n8n-logo.png" width="200" alt="n8n" />
+  <img src="n8n-logo-black-accent.svg" width="200" alt="n8n" />
 </p>
 
 <h1 align="center">n8n-nodes-pulumi</h1>
@@ -36,7 +36,7 @@
 - **Stack configuration** - get, update, and delete the service-managed (ESC) configuration of a stack.
 - **Explicit error surface** - one shared transport preserves the HTTP status, the Pulumi message, and the response body of failed requests, and distinguishes API, network, and local configuration errors.
 
-## 🧱 Repository Structure
+## 📁 Repository Structure
 
 ```text
 n8n-nodes-pulumi/
