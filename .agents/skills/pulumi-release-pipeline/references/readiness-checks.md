@@ -18,7 +18,7 @@ _Node codex files_.
 | CLI for provenance | `node -p "require('./node_modules/@n8n/node-cli/package.json').version"`                                                    | `>= 0.23.0`                             |
 | Version            | `node -p "require('./package.json').version"`                                                                               | the version to be released              |
 
-The `n8n` block lists **two credentials** (`PulumiApi` and `PulumiOAuth2Api`) and one node —
+The `n8n` block lists **one credential** (`PulumiApi`) and one node —
 `ls` every path after a rebuild.
 
 ## B — codex file

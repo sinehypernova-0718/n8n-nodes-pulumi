@@ -262,25 +262,6 @@ function singleResponseItems(
  */
 const nodeProperties: INodeProperties[] = [
 	{
-		displayName: 'Authentication',
-		name: 'authentication',
-		type: 'options',
-		options: [
-			{
-				name: 'Access Token',
-				value: 'accessToken',
-				description: 'Authenticate with a Pulumi Cloud access token',
-			},
-			{
-				name: 'OAuth2 (Token Exchange)',
-				value: 'oAuth2',
-				description:
-					'Exchange an OIDC identity token for a short-lived Pulumi access token on every request. Experimental.',
-			},
-		],
-		default: 'accessToken',
-	},
-	{
 		displayName: 'Resource',
 		name: 'resource',
 		type: 'options',
@@ -345,20 +326,6 @@ export class Pulumi implements INodeType {
 			{
 				name: 'pulumiApi',
 				required: true,
-				displayOptions: {
-					show: {
-						authentication: ['accessToken'],
-					},
-				},
-			},
-			{
-				name: 'pulumiOAuth2Api',
-				required: true,
-				displayOptions: {
-					show: {
-						authentication: ['oAuth2'],
-					},
-				},
 			},
 		],
 		properties: nodeProperties,

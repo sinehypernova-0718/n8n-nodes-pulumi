@@ -26,32 +26,25 @@ substitute for reconciling the description, registry and dispatch yourself.
 
 ## Node and credentials
 
-| Item              | Value                                                            |
-| ----------------- | ---------------------------------------------------------------- |
-| Node class        | `Pulumi implements INodeType`                                    |
-| Node file         | `nodes/Pulumi/Pulumi.node.ts`                                    |
-| Node name         | `pulumi`                                                         |
-| Display name      | `Pulumi`                                                         |
-| Node version      | `1` (version 1 only — there is no v1/v2 optional grouping)       |
-| Group             | `['input']`                                                      |
-| `usableAsTool`    | `true`                                                           |
-| Inputs/outputs    | `NodeConnectionTypes.Main`                                       |
-| Auth parameter    | `authentication`: `accessToken` \| `oAuth2`                      |
-| Access-token cred | `pulumiApi` (`PulumiApi implements ICredentialType`)             |
-| OAuth2 cred       | `pulumiOAuth2Api` (`PulumiOAuth2Api implements ICredentialType`) |
-| Access-token test | `GET /api/user` (401/403/404/429/503/504 rules)                  |
-| Base URL default  | `https://api.pulumi.com`                                         |
+| Item              | Value                                                      |
+| ----------------- | ---------------------------------------------------------- |
+| Node class        | `Pulumi implements INodeType`                              |
+| Node file         | `nodes/Pulumi/Pulumi.node.ts`                              |
+| Node name         | `pulumi`                                                   |
+| Display name      | `Pulumi`                                                   |
+| Node version      | `1` (version 1 only — there is no v1/v2 optional grouping) |
+| Group             | `['input']`                                                |
+| `usableAsTool`    | `true`                                                     |
+| Inputs/outputs    | `NodeConnectionTypes.Main`                                 |
+| Auth parameter    | none (single auth mode)                                    |
+| Access-token cred | `pulumiApi` (`PulumiApi implements ICredentialType`)       |
+| Access-token test | `GET /api/user` (401/403/404/429/503/504 rules)            |
+| Base URL default  | `https://api.pulumi.com`                                   |
 
 `credentials/PulumiApi.credentials.ts`: `accessToken` (password, required) and
 `baseUrl` (default `https://api.pulumi.com`). Authentication sends
 `Authorization: token <token>`, `Accept: application/vnd.pulumi+8` and
 `Content-Type: application/json` via the credential's generic `authenticate`.
-
-`credentials/PulumiOAuth2Api.credentials.ts`: `organization`, `subjectToken`
-(password), `requestedType` (four RFC 8693 token-type URNs), `scope`, `expiration`
-(default 7200), `baseUrl`. The transport exchanges the OIDC subject token for a
-short-lived Pulumi access token on **every** request (`POST /api/oauth/token`). The
-subject token must never be logged, echoed into errors, or included in output.
 
 ## Resource counts and operation sets
 
@@ -86,7 +79,7 @@ No test enforces this. A single drift is a defect.
 ## Layered architecture map
 
 - `nodes/Pulumi/Pulumi.node.ts` — class `Pulumi implements INodeType`.
-  - `nodeProperties` = `authentication` + `resource` selectors, then spreads
+  - `nodeProperties` = `resource` selector, then spreads
     `...organizationDescription, ...userDescription, ...stackDescription,
 ...stackTagDescription, ...stackConfigDescription`.
   - `resourceRequestBuilders: Record<string, Record<string, PulumiRequestBuilder>>`
@@ -123,7 +116,7 @@ No test enforces this. A single drift is a defect.
   (`{ method, path, qs?, body? }`) and `PulumiRequestBuilder`
   (`(this: IExecuteFunctions, itemIndex: number) => Promise<PulumiRequest>`).
 - `nodes/Pulumi/shared/` — `apiRequest.ts` (`pulumiApiRequest`, the single transport:
-  auth via credential or OAuth2 exchange, `returnFullResponse` +
+  auth via credential, `returnFullResponse` +
   `ignoreHttpStatusErrors`, `204` → `undefined`, error mapping),
   `parameterParsing.ts` (`readRequiredString`, `readOptionalString`, `readBoolean`,
   `readPositiveInteger`, `parseJsonParameter`, `readJsonParameter`, `readTagEntries`,
@@ -131,8 +124,7 @@ No test enforces this. A single drift is a defect.
   `encodeURIComponent`).
 - `nodes/Pulumi/errors/` — `index.ts`, `mapApiError.ts`
   (`mapPulumiApiError`, `mapPulumiHttpError`, `sanitizeMessage`, `describeHttpStatus`).
-- `nodes/Pulumi/constants.ts` — `PULUMI_CREDENTIAL_TYPE`, `PULUMI_OAUTH2_CREDENTIAL_TYPE`,
-  `DEFAULT_PULUMI_API_URL = 'https://api.pulumi.com'`, `REQUEST_TIMEOUT_MS = 30_000`,
+- `nodes/Pulumi/constants.ts` — `PULUMI_CREDENTIAL_TYPE`, `DEFAULT_PULUMI_API_URL = 'https://api.pulumi.com'`, `REQUEST_TIMEOUT_MS = 30_000`,
   `DEFAULT_LIST_LIMIT = 50`, `MAX_PAGINATION_PAGES = 1_000`.
 - `nodes/Pulumi/Pulumi.node.json` — codex metadata: categories `["Development",
 "Utility"]`, aliases, documentation URLs.
@@ -141,21 +133,15 @@ No test enforces this. A single drift is a defect.
 
 Every Pulumi API call goes through `pulumiApiRequest(ctx, method, path, options,
 itemIndex)` in `shared/apiRequest.ts`. Never call `ctx.helpers.httpRequest` /
-`httpRequestWithAuthentication` anywhere else — authentication, the OAuth2 exchange,
-the `Accept`/`Content-Type` headers, the timeout and the error surface exist exactly
-once, there. The OAuth2 exchange's own `httpRequest` lives inside `apiRequest.ts`, so
-it is part of the transport, not a bypass.
+`httpRequestWithAuthentication` anywhere else — authentication, the
+`Accept`/`Content-Type` headers, the timeout and the error surface exist exactly
+once, there.
 
 Behaviour (authoritative; re-read `shared/apiRequest.ts` before quoting details):
 
 - Access-token mode: the credential's generic `authenticate` supplies
   `Authorization: token <token>` plus `Accept: application/vnd.pulumi+8` and
   `Content-Type: application/json`; the transport never reads or rewrites the token.
-- OAuth2 mode: the transport calls `POST {baseUrl}/api/oauth/token` (RFC 8693 token
-  exchange) with `grant_type`, `audience: urn:pulumi:org:<org>`, `subject_token`,
-  `subject_token_type`, `requested_token_type` (plus optional `scope`, `expiration`),
-  then authenticates the request with the issued access token. Runs on **every**
-  request — including every page of a paginated list.
 - A `2xx` returns the parsed body; `204` returns `undefined`; a failed response becomes
   a `NodeApiError` preserving the HTTP status, the Pulumi message, and the body
   (sanitized).

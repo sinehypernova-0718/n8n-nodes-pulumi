@@ -1,6 +1,6 @@
 ---
 name: pulumi-resource-verification
-description: "Use when verifying, auditing, reviewing, QA-ing or sanity-checking a Pulumi resource or operation in n8n-nodes-pulumi against the working tree and the official Pulumi Cloud REST API contract — for example 'is this operation right?', comparing descriptions, builders, registries and dispatch, or checking pagination, error handling, OAuth2 token exchange, field contracts or the 204-output contract before a release. Read-only: produces an evidence-labelled defect report and never edits code."
+description: "Use when verifying, auditing, reviewing, QA-ing or sanity-checking a Pulumi resource or operation in n8n-nodes-pulumi against the working tree and the official Pulumi Cloud REST API contract — for example 'is this operation right?', comparing descriptions, builders, registries and dispatch, or checking pagination, error handling, field contracts or the 204-output contract before a release. Read-only: produces an evidence-labelled defect report and never edits code."
 ---
 
 # Pulumi Resource Verification
@@ -84,7 +84,7 @@ Layered map (details in [`references/codebase-baseline.md`](references/codebase-
   defines `PulumiRequest { method, path, qs?, body? }` with paths relative to the
   credential base URL, starting with `/api/`.
 - `shared/` — `apiRequest.ts` (`pulumiApiRequest`, the single transport; owns access-
-  token and OAuth2 token-exchange auth; `204` → `undefined`; error mapping),
+  token auth; `204` → `undefined`; error mapping),
   `parameterParsing.ts` (`readRequiredString`, `readOptionalString`, `readBoolean`,
   `readPositiveInteger`, `parseJsonParameter`, `readJsonParameter`, `readTagEntries`,
   `readOrganizationBasePath`, `readStackBasePath` — every user value goes through
@@ -92,10 +92,8 @@ Layered map (details in [`references/codebase-baseline.md`](references/codebase-
 - `errors/mapApiError.ts` — `mapPulumiApiError` / `mapPulumiHttpError` preserve
   status/message/body and sanitize credential-looking strings.
 - `credentials/` — `PulumiApi.credentials.ts` (`pulumiApi`, access token + base URL,
-  `test: GET /api/user`), `PulumiOAuth2Api.credentials.ts` (`pulumiOAuth2Api`,
-  OIDC token exchange inputs).
-- `constants.ts` — `PULUMI_CREDENTIAL_TYPE`, `PULUMI_OAUTH2_CREDENTIAL_TYPE`,
-  `DEFAULT_PULUMI_API_URL`, `REQUEST_TIMEOUT_MS`, `DEFAULT_LIST_LIMIT`,
+  `test: GET /api/user`).
+- `constants.ts` — `PULUMI_CREDENTIAL_TYPE`, `DEFAULT_PULUMI_API_URL`, `REQUEST_TIMEOUT_MS`, `DEFAULT_LIST_LIMIT`,
   `MAX_PAGINATION_PAGES`.
 - `package.json` — **no `test` script**; a `typecheck` script exists
   (`tsc --noEmit`) but **CI does not run it**; CI uses **npm** and pushes to
@@ -111,9 +109,8 @@ source to fetch at a pinned tag** — the published reference is the contract.
 1. **Official Pulumi Cloud REST API reference** — `pulumi.com/docs/reference/cloud-rest-api/`
    (per-endpoint pages). The published contract for method, path, params, body,
    response, errors. Pin by URL + date.
-2. **Official Pulumi OAuth token exchange page** —
-   `pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/` (RFC 8693 exchange
-   used by the experimental OAuth2 credential) and the access-tokens page.
+2. **Official Pulumi access tokens page** —
+   `pulumi.com/docs/administration/concepts/access-tokens/`.
 3. **The working tree** — descriptions, builders, registries, dispatch, transport,
    errors, credentials.
 4. **Repository docs** (`README.md`, `CHANGELOG.md`, `Pulumi.node.json`) — orientation
@@ -140,7 +137,7 @@ For every operation, verify each cell against the hierarchy above (full workshee
   (positive integers, JSON-array-of-strings teams/features, JSON-object
   deployment/state).
 - Response shape and status codes (`204 No Content` → `{ success: true }`); auth
-  (access token vs OAuth2 exchange); pagination (continuation token); version-specific
+  (access token); pagination (continuation token); version-specific
   behaviour; side effects and destructiveness (delete/force, `replaceAll` tags).
 
 ## Trace every operation through twelve layers
@@ -173,8 +170,7 @@ absence (there is **no** retry policy or `retrySafety` in this package — do no
 for one; a retry would be a design change, not a defect); pagination only where the
 endpoint paginates (`user:listStacks`, `organization:listMembers`), bounded,
 sequential, token-deduped, cap `MAX_PAGINATION_PAGES`; auth (access-token mode keeps
-the token in the credential; OAuth2 exchange runs on **every** request including every
-page, subject token never logged); n8n (version 1 only, `usableAsTool`, selectors
+the token in the credential); n8n (version 1 only, `usableAsTool`, selectors
 `noDataExpression: true`); errors (only `NodeApiError` / `NodeOperationError` with
 `{ itemIndex }`, `continueOnFail()` honoured, sanitization intact); security (token
 never read/logged/echoed/committed); gates (`pnpm run lint`, `pnpm run build`,
@@ -218,7 +214,7 @@ absent, and record which path you used.
    with it) from defects.
 8. **Audit UI behaviour**: display options, requiredness, defaults, `returnAll`/`limit`
    gating, collections.
-9. **Inspect types, edge cases, errors, pagination, security, OAuth2 exchange**.
+9. **Inspect types, edge cases, errors, pagination, security**.
 10. **Review tests/coverage**: record the absence of a suite; fabricate none.
 11. **Run the gates**: `pnpm run lint`, `pnpm run build`, `pnpm run typecheck`; optional
     Prettier check scoped to touched files. Report real output.
@@ -259,18 +255,16 @@ Investigation prompts, not conclusions. Full list with repo examples in
 - **D7 — `204` / response-shape mishandling.** `204` must become `{ success: true }`;
   non-object single responses must be rejected; list responses must be plain objects
   with the `listKey` array.
-- **D8 — OAuth2 token-exchange defects.** Exchange per request (including pagination
-  pages), requested-type/scope validation, subject token never logged or echoed.
+- **D8 — Credential/secret leakage.** Token reaching errors, logs,
+  output, or the `continueOnFail` body; sanitization bypassed.
 - **D9 — "Lint/build green ⇒ correct", and phantom/mismatched gates.** CI runs
   **npm** lint+build on **`main`**; the repo is pnpm-managed and the default branch is
   **`master`**; `typecheck` exists in `package.json` but CI does not run it; no `test`
   script exists.
-- **D10 — Credential/secret leakage.** Token or subject token reaching errors, logs,
-  output, or the `continueOnFail` body; sanitization bypassed.
-- **D11 — Required-field enforcement drift.** Required fields (org/project/stack/tag
+- **D10 — Required-field enforcement drift.** Required fields (org/project/stack/tag
   names, `environment`, `deployment`) enforced locally via `readRequiredString`, not
   left to the API; empty strings never sent.
-- **D12 — Cross-field validation omission.** E.g. `listUserStacks`' Tag Value filter
+- **D11 — Cross-field validation omission.** E.g. `listUserStacks`' Tag Value filter
   requires Tag Name; dropping such a check sends a request the API rejects.
 
 ## Reporting format

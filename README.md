@@ -27,7 +27,6 @@
 
 - **Pulumi Cloud REST API integration** - interact with the Pulumi Cloud REST API directly from n8n workflows.
 - **Access token authentication** - authorize API requests with a Pulumi Cloud access token sent as `Authorization: token <token>`.
-- **OAuth2 (token exchange) authentication** - experimental: authenticate by exchanging an OIDC identity token for a short-lived Pulumi access token on every request, using the official [OAuth token exchange endpoint](https://www.pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/).
 - **Native n8n interface** - select resources, operations, and parameters through the workflow editor.
 - **Organizations** - get an organization, get its metadata, and list its members (paginated).
 - **User** - get the current user and list the stacks accessible to them (paginated, filterable).
@@ -41,8 +40,7 @@
 ```text
 n8n-nodes-pulumi/
 ├── credentials/
-│   ├── PulumiApi.credentials.ts
-│   └── PulumiOAuth2Api.credentials.ts
+│   └── PulumiApi.credentials.ts
 ├── icons/
 │   ├── pulumi.svg       (official logo mark, light)
 │   └── pulumi.dark.svg  (official logo mark, dark)
@@ -81,7 +79,6 @@ n8n-nodes-pulumi/
 ```
 
 - `credentials/PulumiApi.credentials.ts` - the Pulumi Cloud access-token credential: access token plus the optional base URL of the API endpoint (Pulumi Cloud or self-hosted).
-- `credentials/PulumiOAuth2Api.credentials.ts` - the experimental OAuth2 credential: exchanges an OIDC identity token for a short-lived Pulumi access token on every request, using the officially documented OAuth token exchange endpoint.
 - `nodes/Pulumi/descriptions/` - editor-facing resource/operation definitions, one file per resource.
 - `nodes/Pulumi/requests/<resource>/` - API request builders, one module per operation, resolved through explicit barrels.
 - `nodes/Pulumi/shared/apiRequest.ts` - the single authenticated transport that shapes requests, handles `204` responses, and converts failures into n8n errors.
@@ -170,23 +167,6 @@ Create a Pulumi API credential in n8n and supply the values required by the cred
 
 The credential test calls `GET /api/user` against the configured base URL, so it verifies the token against the same instance your workflows will use. The test is read-only, and it reports whether a failure was caused by the token (401), by permissions (403), by a base URL that does not point at the API (404), or by an identity-provider outage or rate limit (429, 503, 504).
 
-### OAuth2 (token exchange) - experimental
-
-The Pulumi Cloud REST API only accepts access tokens (`Authorization: token <token>`); it does not document a browser-based OAuth2 authorization flow. Its OAuth2 surface is the [OAuth Token Exchange](https://www.pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/) endpoint, which exchanges an external OIDC identity token for a short-lived Pulumi access token (RFC 8693 token exchange).
-
-The **Pulumi OAuth2 API** credential stores the inputs of that exchange, and the node performs the exchange before every request:
-
-| Setting              | Value                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organization         | Name of the organization the exchanged token acts for. Sent as the audience URN `urn:pulumi:org:<organization>`.                                         |
-| Subject Token        | The OIDC identity token (`id_token`) issued by the external identity provider. It is sent to the Pulumi API to perform the exchange and is never logged. |
-| Requested Token Type | Kind of access token to request: Organization, Team, Personal, or Runner.                                                                                |
-| Scope                | Required for Team (`team:<name>`), Personal (`user:<login>`), and Runner (`runner:<name>`) tokens; must be empty or `admin` for Organization tokens.     |
-| Expiration           | Token lifetime in seconds. Defaults to 2 hours (7200 seconds).                                                                                           |
-| Base URL             | Base URL of the Pulumi Cloud REST API, as for the access-token credential.                                                                               |
-
-This authentication mode is **experimental**: the exchanged tokens are short-lived, so the exchange runs on every request (including every page of a paginated list), and the credential test performs a token exchange to verify the configuration. Use it only when your identity provider can mint OIDC tokens (for example an OIDC issuer in your CI or automation platform).
-
 ### Permissions and access
 
 The token must be valid for the organization and stacks your workflows touch. Individual operations still follow the access control of the token in Pulumi Cloud: read operations need read access to the target resources, and write operations (create/delete/update) need the corresponding write permissions. Create the least privileged token that covers your workflows.
@@ -198,7 +178,7 @@ Keep access tokens private. Never paste a token into a workflow field, an n8n ex
 - **Integration type**: n8n community node (Action).
 - **Language**: TypeScript.
 - **API**: Pulumi Cloud REST API (see the [official reference](https://www.pulumi.com/docs/reference/cloud-rest-api/)).
-- **Authentication**: Pulumi Cloud access token (`Authorization: token <token>`), or OAuth2 token exchange (experimental).
+- **Authentication**: Pulumi Cloud access token (`Authorization: token <token>`).
 - **Distribution**: npm.
 - **Package manager**: pnpm.
 - **Node version**: v22+.
@@ -207,7 +187,7 @@ Keep access tokens private. Never paste a token into a workflow field, an n8n ex
 ## 🚀 Usage
 
 1. Add the **Pulumi** node to a workflow.
-2. Create or select a **Pulumi API** credential.
+2. Create or select a **Pulumi API** credential with your access token.
 3. Choose a **Resource** and an **Operation**.
 4. Fill in the required parameters (organization, project, and stack names as applicable).
 5. Connect the output to the rest of the workflow.
@@ -261,13 +241,13 @@ pnpm install
 ### Release process
 
 1. Make sure you are on the `master` branch with a clean working tree.
-2. Configure the `NPM_TOKEN` secret in the repository for publishing to npm.
-3. Run `pnpm run release:local` — this lints, builds, bumps the version, updates the changelog, creates the `v*.*.*` tag and GitHub release, and pushes. The tag push triggers the `Publish` workflow, which publishes to npm with a provenance statement using the `NPM_TOKEN` secret.
+2. Run `pnpm run release:local` — this lints, builds, bumps the version, updates the changelog, creates the `v*.*.*` tag and GitHub release, and pushes. The tag push triggers the `Publish` workflow, which publishes to npm with a provenance statement.
+
+Publishing uses npm **Trusted Publishing via GitHub OIDC**: the `Publish` workflow exchanges the runner's OIDC token for a short-lived npm token, so no long-lived `NPM_TOKEN` secret is needed (npm CLI ≥ 11.5.1 and Node ≥ 22.14 in CI — pinned in the workflow). The only exception was the very first publish (`0.1.0`), because npm cannot create a brand-new package via OIDC; that one bootstrap publish used a one-time granular npm token configured as the `NPM_TOKEN` secret. Once the trusted publisher is attached on npmjs.com and OIDC publishing is verified, the secret is deleted and the workflow becomes OIDC-only. See the comments in `.github/workflows/publish.yml` for the one-time setup.
 
 ## 🔗 Resources
 
 - [Pulumi Cloud REST API documentation](https://www.pulumi.com/docs/reference/cloud-rest-api/) - API endpoints, request parameters, and responses.
-- [Pulumi OAuth token exchange](https://www.pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/) - the OAuth2 token exchange endpoint used by the experimental OAuth2 credential.
 - [Pulumi access tokens documentation](https://www.pulumi.com/docs/administration/concepts/access-tokens/) - creating and managing access tokens.
 - [Pulumi brand assets](https://brand.pulumi.com/) - official logo assets used for the node icon.
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes) - community node discovery and installation.
@@ -276,6 +256,10 @@ pnpm install
 - [GitHub repository](https://github.com/sinehypernova-0718/n8n-nodes-pulumi) - source code, issues, and contributions.
 
 ## 📄 Version history
+
+### v0.1.1
+
+- ref: remove experimental OAuth2 credential type, API-only authentication supported
 
 ### v0.1.0
 

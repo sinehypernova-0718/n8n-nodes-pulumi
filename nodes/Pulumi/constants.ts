@@ -5,9 +5,6 @@
 /** Name of the credential that holds the Pulumi access token and base URL. */
 export const PULUMI_CREDENTIAL_TYPE = 'pulumiApi';
 
-/** Name of the credential that holds the Pulumi OAuth2 token exchange inputs. */
-export const PULUMI_OAUTH2_CREDENTIAL_TYPE = 'pulumiOAuth2Api';
-
 /** Default base URL of the Pulumi Cloud REST API. */
 export const DEFAULT_PULUMI_API_URL = 'https://api.pulumi.com';
 

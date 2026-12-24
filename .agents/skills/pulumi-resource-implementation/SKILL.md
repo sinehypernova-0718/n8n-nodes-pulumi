@@ -94,9 +94,8 @@ source to fetch at a pinned tag** — the published reference is the contract.
 1. **Official Pulumi Cloud REST API reference** — `pulumi.com/docs/reference/cloud-rest-api/`
    (per-endpoint pages). The published contract: method, path, params, body, response,
    errors. Pin by URL + date checked; never "the docs" without them.
-2. **Official Pulumi OAuth token exchange page** —
-   `pulumi.com/docs/reference/cloud-rest-api/oauth-token-exchange/` (RFC 8693 exchange
-   used by the experimental OAuth2 credential) and the access-tokens page.
+2. **Official Pulumi access tokens page** —
+   `pulumi.com/docs/administration/concepts/access-tokens/`.
 3. **The working tree** — existing verified contracts (builders, registries,
    descriptions), `AGENTS.md`, this skill's references.
 4. **Repository docs** (`README.md`, `CHANGELOG.md`, `Pulumi.node.json`) — orientation
@@ -240,19 +239,17 @@ evidence: [`references/defect-patterns.md`](references/defect-patterns.md).
 - **D7 — `204` / response-shape mishandling.** `204` must become `{ success: true }`;
   non-object single responses must be rejected; list responses must be plain objects
   with the `listKey` array.
-- **D8 — OAuth2 token-exchange defects.** Exchange per request (including pagination
-  pages), requested-type/scope validation, subject token never logged or echoed.
+- **D8 — Credential/secret leakage.** Token reaching errors, logs,
+  output, or the `continueOnFail` body; sanitization bypassed.
 - **D9 — "Lint/build green ⇒ correct", and phantom/mismatched gates.** CI proves types
   and style, not the contract; the workflow files are mid-conversion (the committed
   `8b9b3a8` state ran npm on `main` without `typecheck`; the working tree runs pnpm on
   `master` with it) — report which state you verified; there is no `test` script or
   test job in either.
-- **D10 — Credential/secret leakage.** Token or subject token reaching errors, logs,
-  output, or the `continueOnFail` body; sanitization bypassed.
-- **D11 — Required-field enforcement drift.** Required fields (org/project/stack/tag
+- **D10 — Required-field enforcement drift.** Required fields (org/project/stack/tag
   names, `environment`, `deployment`) enforced locally via `read*` helpers, not left to
   the API; empty strings never sent.
-- **D12 — Cross-field validation omission.** E.g. `listUserStacks`' Tag Value filter
+- **D11 — Cross-field validation omission.** E.g. `listUserStacks`' Tag Value filter
   requires Tag Name; dropping such a check sends a request the API rejects.
 
 ## Reporting format
@@ -264,8 +261,8 @@ Files changed:      <path> — <one-line behavioural change>
 Request contract:   <method> <path> — <qs/body keys> vs <pinned reference URL + date>
 Field contract:     <field set> == <endpoint property set in the reference>
 Commands executed:  pnpm run typecheck → <real output>
-                    pnpm run lint → <real output>
-                    pnpm run build → <real output>
+                     pnpm run lint → <real output>
+                     pnpm run build → <real output>
 Not executed:       <command> → <why>
 Diff reviewed:      <what you checked>
 Open questions:     <risks, assumptions, follow-ups>

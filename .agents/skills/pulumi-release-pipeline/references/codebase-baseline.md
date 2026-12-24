@@ -20,8 +20,7 @@ release`), `release:local` (`release-it`), `typecheck` (`tsc --noEmit`),
 - Shipped files: `["dist"]` only (`package.json.files`)
 - `n8n` block: `n8nNodesApiVersion: 1`, `strict: true`,
   `nodes: ["dist/nodes/Pulumi/Pulumi.node.js"]`,
-  `credentials: ["dist/credentials/PulumiApi.credentials.js",
-"dist/credentials/PulumiOAuth2Api.credentials.js"]` — **two credentials**
+  `credentials: ["dist/credentials/PulumiApi.credentials.js"]` — **one credential**
 - Dev tooling: `@n8n/node-cli` (`*`, installed **1.6.4** ≥ 0.23.0 — required for the
   provenance flag), ESLint 9.39.4, Prettier 3.8.3, TypeScript 5.9.3, release-it 20.2.0
 - **`auto-changelog` is NOT a devDependency** — the release hooks resolve it via `npx`

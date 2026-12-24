@@ -1,6 +1,6 @@
 {
 	"name": "@sinehypernova-0718/n8n-nodes-pulumi",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"packageManager": "pnpm@12.4.2",
 	"description": "n8n community node for the Pulumi Cloud REST API",
 	"license": "MIT",
@@ -45,8 +45,7 @@
 		"n8nNodesApiVersion": 1,
 		"strict": true,
 		"credentials": [
-			"dist/credentials/PulumiApi.credentials.js",
-			"dist/credentials/PulumiOAuth2Api.credentials.js"
+			"dist/credentials/PulumiApi.credentials.js"
 		],
 		"nodes": [
 			"dist/nodes/Pulumi/Pulumi.node.js"
